@@ -1,0 +1,933 @@
+/* ==========================================================
+   JBALB Sibu Work Portal
+   Version : 1.1.0
+========================================================== */
+
+const fileIcons = {
+    audio: "fa-file-audio",
+    csv: "fa-file-csv",
+    doc: "fa-file-word",
+    docs: "fa-file-word",
+    docx: "fa-file-word",
+    document: "fa-file-word",
+    drawing: "fa-shapes",
+    drive: "fa-google-drive",
+    excel: "fa-file-excel",
+    file: "fa-file",
+    folder: "fa-folder",
+    form: "fa-clipboard-list",
+    image: "fa-file-image",
+    jpeg: "fa-file-image",
+    jpg: "fa-file-image",
+    pdf: "fa-file-pdf",
+    photo: "fa-file-image",
+    png: "fa-file-image",
+    powerpoint: "fa-file-powerpoint",
+    ppt: "fa-file-powerpoint",
+    pptx: "fa-file-powerpoint",
+    script: "fa-code",
+    sheet: "fa-file-excel",
+    sheets: "fa-file-excel",
+    site: "fa-globe",
+    slide: "fa-file-powerpoint",
+    slides: "fa-file-powerpoint",
+    text: "fa-file-lines",
+    video: "fa-file-video",
+    word: "fa-file-word",
+    xls: "fa-file-excel",
+    xlsx: "fa-file-excel",
+    zip: "fa-file-zipper"
+};
+
+const googleMimeTypes = {
+    "application/vnd.google-apps.document": {
+        icon: "fa-file-word",
+        label: "Open Google Doc"
+    },
+    "application/vnd.google-apps.drawing": {
+        icon: "fa-shapes",
+        label: "Open Google Drawing"
+    },
+    "application/vnd.google-apps.file": {
+        icon: "fa-file",
+        label: "Open File"
+    },
+    "application/vnd.google-apps.folder": {
+        icon: "fa-folder",
+        label: "Open Folder"
+    },
+    "application/vnd.google-apps.form": {
+        icon: "fa-clipboard-list",
+        label: "Open Google Form"
+    },
+    "application/vnd.google-apps.jam": {
+        icon: "fa-chalkboard",
+        label: "Open Google Jamboard"
+    },
+    "application/vnd.google-apps.map": {
+        icon: "fa-map",
+        label: "Open Google My Maps"
+    },
+    "application/vnd.google-apps.presentation": {
+        icon: "fa-file-powerpoint",
+        label: "Open Google Slide"
+    },
+    "application/vnd.google-apps.script": {
+        icon: "fa-code",
+        label: "Open Apps Script"
+    },
+    "application/vnd.google-apps.site": {
+        icon: "fa-globe",
+        label: "Open Google Site"
+    },
+    "application/vnd.google-apps.spreadsheet": {
+        icon: "fa-file-excel",
+        label: "Open Google Sheet"
+    }
+};
+
+const folderKeys = ["folders", "subfolders", "children", "items"];
+const PORTAL_CACHE_TTL_MS = 2 * 60 * 1000;
+
+document.addEventListener("DOMContentLoaded", initialisePortal);
+
+async function initialisePortal() {
+
+    try {
+
+        showLoading();
+
+        bindLoadingLinks();
+
+        const data = await fetchPortalData();
+
+        updatePortalDetails(data.portal);
+
+        if (document.getElementById("folderContainer")) {
+
+            renderHomePage(data.workspaces);
+
+        }
+
+        if (document.getElementById("sheetContainer")) {
+
+            renderFolderPage(data.workspaces);
+
+        }
+
+    } catch (error) {
+
+        showError(error.message || "Unable to load portal data. Please check the API configuration.");
+
+    }
+
+}
+
+function bindLoadingLinks() {
+
+    document.addEventListener("click", event => {
+
+        const link = event.target.closest("a");
+
+        if (!link || link.target === "_blank" || link.href.startsWith("javascript:")) {
+
+            return;
+
+        }
+
+        const currentUrl = new URL(window.location.href);
+        const nextUrl = new URL(link.href, window.location.href);
+
+        currentUrl.hash = "";
+        nextUrl.hash = "";
+
+        if (currentUrl.href !== nextUrl.href) {
+
+            showLoading();
+
+        }
+
+    });
+
+}
+
+function showLoading() {
+
+    const container = document.getElementById("folderContainer") || document.getElementById("sheetContainer");
+
+    if (container) {
+
+        container.innerHTML = '<div class="loading-message">Loading....</div>';
+
+    }
+
+}
+
+async function fetchPortalData() {
+
+    const config = window.PORTAL_CONFIG || {};
+
+    if (!config.API_URL || config.API_URL.includes("PASTE_GOOGLE_APPS_SCRIPT")) {
+
+        throw new Error("Missing Google Apps Script API URL in config.js");
+
+    }
+
+    const cacheKey = `jbalb-portal:${config.API_URL}`;
+    const cachedData = getCachedPortalData(cacheKey);
+
+    if (cachedData) return cachedData;
+
+    let response;
+
+    try {
+
+        response = await fetch(config.API_URL);
+
+    } catch (error) {
+
+        throw new Error("Unable to reach the Google Apps Script API. Check that the deployment is public and allows access from this page.");
+
+    }
+
+    if (!response.ok) {
+
+        throw new Error(`API request failed with status ${response.status}`);
+
+    }
+
+    const text = await response.text();
+
+    let data;
+
+    try {
+
+        data = JSON.parse(text);
+
+    } catch (error) {
+
+        if (text.toLowerCase().includes("<!doctype html") || text.toLowerCase().includes("<html")) {
+
+            throw new Error("The Apps Script API returned an error page instead of portal data. Open the Web App URL directly to view the Apps Script error.");
+
+        }
+
+        throw new Error("The API responded, but it did not return valid JSON. Check the Apps Script doGet() output.");
+
+    }
+
+    if (!data || typeof data !== "object" || !Array.isArray(data.workspaces)) {
+
+        throw new Error("The API JSON does not include the expected workspaces array.");
+
+    }
+
+    setCachedPortalData(cacheKey, data);
+
+    return data;
+
+}
+
+function getCachedPortalData(key) {
+
+    try {
+
+        const cached = JSON.parse(sessionStorage.getItem(key));
+
+        return cached && Date.now() - cached.savedAt < PORTAL_CACHE_TTL_MS ? cached.data : null;
+
+    } catch (error) {
+
+        return null;
+
+    }
+
+}
+
+function setCachedPortalData(key, data) {
+
+    try {
+
+        sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
+
+    } catch (error) {
+
+        // The portal remains usable when storage is unavailable or full.
+    }
+
+}
+
+function updatePortalDetails(portal) {
+
+    if (!portal) {
+
+        return;
+
+    }
+
+    if (portal.title) {
+
+        document.title = portal.title;
+
+        const heading = document.querySelector(".header h1");
+
+        if (heading && !document.getElementById("sheetContainer")) {
+
+            heading.textContent = portal.title;
+
+        }
+
+    }
+
+    const configuredVersion = window.CONFIG && window.CONFIG.VERSION;
+
+    if (configuredVersion || portal.version) {
+
+        const footerVersion = document.querySelector(".footer p:first-child");
+
+        if (footerVersion) {
+
+            footerVersion.textContent = `Version ${configuredVersion || portal.version}`;
+
+        }
+
+    }
+
+}
+
+/* ===========================
+   HOME PAGE
+=========================== */
+
+function renderHomePage(workspaces) {
+
+    const folderContainer = document.getElementById("folderContainer");
+
+    folderContainer.innerHTML = "";
+
+    if (!workspaces.length) {
+
+        folderContainer.innerHTML = "<p>No workspaces found.</p>";
+
+        return;
+
+    }
+
+    workspaces.forEach(workspace => {
+
+        const card = document.createElement("a");
+
+        card.href = `folder.html?id=${encodeURIComponent(workspace.id)}`;
+
+        card.className = "card";
+
+        card.innerHTML = `
+
+            <div class="card-left">
+
+                <i class="fa-solid ${workspace.icon || "fa-folder"}"></i>
+
+                <div>
+
+                    <div class="card-title">
+                        ${escapeHtml(workspace.title)}
+                    </div>
+
+                    <div class="card-subtitle">
+                        ${escapeHtml(workspace.description)}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card-right">
+
+                <i class="fa-solid fa-chevron-right"></i>
+
+            </div>
+
+        `;
+
+        folderContainer.appendChild(card);
+
+    });
+
+}
+
+/* ===========================
+   FOLDER PAGE
+=========================== */
+
+function renderFolderPage(workspaces) {
+
+    const sheetContainer = document.getElementById("sheetContainer");
+
+    const params = new URLSearchParams(window.location.search);
+
+    const workspaceId = params.get("id");
+
+    const folderId = params.get("folder");
+
+    const workspace = workspaces.find(item => item.id === workspaceId);
+
+    const folder = folderId ? findFolderById(workspace, folderId) : workspace;
+
+    sheetContainer.innerHTML = "";
+
+    if (!workspace || !folder) {
+
+        sheetContainer.innerHTML = "<p>Folder not found.</p>";
+
+        return;
+
+    }
+
+    document.getElementById("folderTitle").textContent = getItemTitle(folder);
+
+    const subfolders = getSubfolders(folder);
+
+    const files = getFiles(folder);
+
+    if (!subfolders.length && !files.length) {
+
+        sheetContainer.innerHTML = "<p>No folders or files found.</p>";
+
+        return;
+
+    }
+
+    subfolders.forEach(subfolder => {
+
+        sheetContainer.appendChild(createFolderCard(workspace.id, subfolder));
+
+    });
+
+    files.forEach(file => {
+
+        sheetContainer.appendChild(createFileCard(file));
+
+    });
+
+}
+
+function createFolderCard(workspaceId, folder) {
+
+    const card = document.createElement("a");
+
+    const hasPortalChildren = hasNestedItems(folder);
+
+    if (hasPortalChildren || !folder.url) {
+
+        card.href = `folder.html?id=${encodeURIComponent(workspaceId)}&folder=${encodeURIComponent(folder.id)}`;
+
+    } else {
+
+        card.href = folder.url;
+
+        card.target = "_blank";
+
+        card.rel = "noopener";
+
+    }
+
+    card.className = "card";
+
+    card.innerHTML = `
+
+            <div class="card-left">
+
+                <i class="fa-solid ${folder.icon || "fa-folder"}"></i>
+
+                <div>
+
+                    <div class="card-title">
+                        ${escapeHtml(getItemTitle(folder))}
+                    </div>
+
+                    <div class="card-subtitle">
+                        ${escapeHtml(getFolderLabel(folder))}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card-right">
+
+                <i class="fa-solid ${hasPortalChildren || !folder.url ? "fa-chevron-right" : "fa-arrow-up-right-from-square"}"></i>
+
+            </div>
+
+        `;
+
+    return card;
+
+}
+
+function createFileCard(file) {
+
+    const card = document.createElement("a");
+
+    card.href = file.url;
+
+    card.target = "_blank";
+
+    card.rel = "noopener";
+
+    card.className = "card";
+
+    card.innerHTML = `
+
+                <div class="card-left">
+
+                    <i class="fa-solid ${getFileIcon(file)}"></i>
+
+                    <div>
+
+                        <div class="card-title">
+                            ${escapeHtml(getItemTitle(file))}
+                        </div>
+
+                        <div class="card-subtitle">
+                            ${getFileLabel(file)}
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="card-right">
+
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+
+                </div>
+
+            `;
+
+    return card;
+
+}
+
+function findFolderById(folder, id) {
+
+    if (!folder) {
+
+        return null;
+
+    }
+
+    if (folder.id === id) {
+
+        return folder;
+
+    }
+
+    for (const subfolder of getSubfolders(folder)) {
+
+        const match = findFolderById(subfolder, id);
+
+        if (match) {
+
+            return match;
+
+        }
+
+    }
+
+    return null;
+
+}
+
+function getSubfolders(folder) {
+
+    if (!folder) {
+
+        return [];
+
+    }
+
+    const nestedFolders = folderKeys
+        .flatMap(key => Array.isArray(folder[key]) ? folder[key] : [])
+        .filter(isFolderItem);
+
+    const fileFolders = Array.isArray(folder.files) ? folder.files.filter(isFolderItem) : [];
+
+    return [...nestedFolders, ...fileFolders];
+
+}
+
+function getFiles(folder) {
+
+    if (!folder) {
+
+        return [];
+
+    }
+
+    const nestedFiles = folderKeys
+        .flatMap(key => Array.isArray(folder[key]) ? folder[key] : [])
+        .filter(file => !isFolderItem(file));
+
+    const files = Array.isArray(folder.files) ? folder.files.filter(file => !isFolderItem(file)) : [];
+
+    return [...nestedFiles, ...files];
+
+}
+
+function isFolderItem(item) {
+
+    if (!item) {
+
+        return false;
+
+    }
+
+    const type = String(item.type || "").toLowerCase();
+
+    const mimeType = String(item.mimeType || "").toLowerCase();
+
+    return type === "folder" || mimeType === "application/vnd.google-apps.folder" || hasNestedItems(item);
+
+}
+
+function hasNestedItems(item) {
+
+    if (!item) {
+
+        return false;
+
+    }
+
+    return folderKeys.some(key => Array.isArray(item[key]) && item[key].length) || (Array.isArray(item.files) && item.files.length);
+
+}
+
+function getFolderLabel(folder) {
+
+    if (folder.description) {
+
+        return folder.description;
+
+    }
+
+    const subfolderCount = getSubfolders(folder).length;
+
+    const fileCount = Number.isFinite(folder.fileCount) ? folder.fileCount : getFiles(folder).length;
+
+    if (subfolderCount && fileCount) {
+
+        return `${subfolderCount} folders, ${fileCount} files`;
+
+    }
+
+    if (subfolderCount) {
+
+        return `${subfolderCount} folders`;
+
+    }
+
+    return `${fileCount} files`;
+
+}
+
+function getItemTitle(item) {
+
+    return item.title || item.name || "Untitled";
+
+}
+
+function getFileIcon(file) {
+
+    const mimeType = String(file.mimeType || "").toLowerCase();
+
+    if (googleMimeTypes[mimeType]) {
+
+        return googleMimeTypes[mimeType].icon;
+
+    }
+
+    const inferredType = getInferredFileType(file);
+
+    if (inferredType && fileIcons[inferredType]) {
+
+        return fileIcons[inferredType];
+
+    }
+
+    const type = String(file.type || "").toLowerCase();
+
+    if (fileIcons[type]) {
+
+        return fileIcons[type];
+
+    }
+
+    if (mimeType.startsWith("image/")) {
+
+        return fileIcons.image;
+
+    }
+
+    if (mimeType.startsWith("video/")) {
+
+        return fileIcons.video;
+
+    }
+
+    if (mimeType.startsWith("audio/")) {
+
+        return fileIcons.audio;
+
+    }
+
+    const extension = getFileExtension(file.name);
+
+    return fileIcons[extension] || "fa-file";
+
+}
+
+function getFileLabel(file) {
+
+    const mimeType = String(file.mimeType || "").toLowerCase();
+
+    if (googleMimeTypes[mimeType]) {
+
+        return googleMimeTypes[mimeType].label;
+
+    }
+
+    const inferredType = getInferredFileType(file);
+
+    if (inferredType) {
+
+        return getFileTypeLabel(inferredType);
+
+    }
+
+    const type = String(file.type || "").toLowerCase();
+
+    if (!type) {
+
+        return "Open File";
+
+    }
+
+    return getFileTypeLabel(type);
+
+}
+
+function getInferredFileType(file) {
+
+    const url = String(file.url || file.link || file.href || "").toLowerCase();
+
+    if (url.includes("docs.google.com/document")) {
+
+        return "doc";
+
+    }
+
+    if (url.includes("docs.google.com/spreadsheets")) {
+
+        return "sheet";
+
+    }
+
+    if (url.includes("docs.google.com/presentation")) {
+
+        return "slide";
+
+    }
+
+    if (url.includes("docs.google.com/forms")) {
+
+        return "form";
+
+    }
+
+    if (url.includes("docs.google.com/drawings")) {
+
+        return "drawing";
+
+    }
+
+    if (url.includes("drive.google.com/drive/folders")) {
+
+        return "folder";
+
+    }
+
+    if (url.includes("script.google.com")) {
+
+        return "script";
+
+    }
+
+    if (url.includes("sites.google.com")) {
+
+        return "site";
+
+    }
+
+    const extension = getFileExtension(file.name || file.title);
+
+    if (extension && fileIcons[extension]) {
+
+        return extension;
+
+    }
+
+    if (url.includes("drive.google.com")) {
+
+        return "drive";
+
+    }
+
+    return "";
+
+}
+
+function getFileTypeLabel(type) {
+
+    if (type === "folder") {
+
+        return "Open Folder";
+
+    }
+
+    if (type === "sheet" || type === "sheets") {
+
+        return "Open Google Sheet";
+
+    }
+
+    if (type === "doc" || type === "docs" || type === "docx" || type === "document") {
+
+        return "Open Google Doc";
+
+    }
+
+    if (type === "slide" || type === "slides") {
+
+        return "Open Google Slide";
+
+    }
+
+    if (type === "form") {
+
+        return "Open Google Form";
+
+    }
+
+    if (type === "drawing") {
+
+        return "Open Google Drawing";
+
+    }
+
+    if (type === "drive") {
+
+        return "Open Google Drive";
+
+    }
+
+    if (type === "script") {
+
+        return "Open Apps Script";
+
+    }
+
+    if (type === "site") {
+
+        return "Open Google Site";
+
+    }
+
+    if (type === "pdf") {
+
+        return "Open PDF";
+
+    }
+
+    if (type === "excel" || type === "csv" || type === "xls" || type === "xlsx") {
+
+        return "Open Spreadsheet";
+
+    }
+
+    if (type === "word") {
+
+        return "Open Word Document";
+
+    }
+
+    if (type === "powerpoint" || type === "ppt" || type === "pptx") {
+
+        return "Open PowerPoint";
+
+    }
+
+    if (type === "image" || type === "photo" || type === "jpg" || type === "jpeg" || type === "png") {
+
+        return "Open Image";
+
+    }
+
+    if (type === "video") {
+
+        return "Open Video";
+
+    }
+
+    if (type === "audio") {
+
+        return "Open Audio";
+
+    }
+
+    if (type === "zip") {
+
+        return "Open Zip File";
+
+    }
+
+    if (!type) {
+
+        return "Open File";
+
+    }
+
+    return `Open ${String(type).charAt(0).toUpperCase()}${String(type).slice(1)}`;
+
+}
+
+function getFileExtension(name) {
+
+    const parts = String(name || "").toLowerCase().split(".");
+
+    return parts.length > 1 ? parts.pop() : "";
+
+}
+
+function showError(message) {
+
+    const container = document.getElementById("folderContainer") || document.getElementById("sheetContainer");
+
+    if (container) {
+
+        container.innerHTML = `<p>${escapeHtml(message)}</p>`;
+
+    }
+
+}
+
+function escapeHtml(value) {
+
+    return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+
+}

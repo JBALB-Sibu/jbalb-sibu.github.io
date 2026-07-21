@@ -1,0 +1,296 @@
+/* ==========================================================
+   JBALB Sibu Work Portal
+   Version : 1.0.1
+========================================================== */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+
+    background:#F3F6FB;
+
+    color:#2C3E50;
+
+}
+
+/* ==========================================
+   Container
+========================================== */
+
+.container{
+
+    width:90%;
+
+    max-width:900px;
+
+    margin:40px auto;
+
+}
+
+/* ==========================================
+   Header
+========================================== */
+
+.header{
+
+    background: linear-gradient(135deg,#005BAC,#0077CC);
+
+    color:white;
+
+    text-align:center;
+
+    border-radius:20px;
+
+    padding:50px 40px;
+
+    margin-bottom:35px;
+
+    box-shadow:0 12px 30px rgba(0,91,172,.20);
+
+}
+
+.logo{
+
+    width:120px;
+
+    height:120px;
+
+    object-fit:contain;
+
+    background:white;
+
+    border-radius:50%;
+
+    padding:10px;
+
+    box-shadow:0 8px 20px rgba(0,0,0,.15);
+
+    margin-bottom:25px;
+
+}
+
+.header h1{
+
+    color:white;
+
+    font-size:36px;
+
+    font-weight:700;
+
+    letter-spacing:.5px;
+
+    margin-bottom:10px;
+
+}
+
+.subtitle{
+
+    color:rgba(255,255,255,.92);
+
+    font-size:17px;
+
+    font-weight:300;
+
+}
+
+.tagline{
+
+    margin-top:15px;
+
+    font-size:15px;
+
+    color:rgba(255,255,255,.85);
+
+    font-weight:300;
+
+}
+
+.divider{
+
+    width:70px;
+
+    height:4px;
+
+    background:white;
+
+    opacity:.85;
+
+    border-radius:100px;
+
+    margin:25px auto;
+
+}
+
+/* ==========================================
+   Folder List
+========================================== */
+
+#folderContainer,
+#sheetContainer{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:18px;
+
+}
+
+.loading-message{
+
+    background:white;
+
+    border-radius:16px;
+
+    padding:22px 25px;
+
+    color:#005BAC;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    text-align:center;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.06);
+
+}
+
+/* ==========================================
+   Cards
+========================================== */
+
+.card{
+
+    background:white;
+
+    border-radius:16px;
+
+    padding:22px 25px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    text-decoration:none;
+
+    color:#2C3E50;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.06);
+
+    transition:.25s;
+
+}
+
+.card:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 10px 30px rgba(0,91,172,.15);
+
+    border-left:6px solid #005BAC;
+
+}
+
+.card-left{
+
+    display:flex;
+
+    gap:18px;
+
+    align-items:center;
+
+}
+
+.card-left i{
+
+    font-size:32px;
+
+    color:#F9AB00;
+
+    width:38px;
+
+    text-align:center;
+
+}
+
+.card-title{
+
+    font-size:18px;
+
+    font-weight:600;
+
+}
+
+.card-subtitle{
+
+    font-size:14px;
+
+    color:#888;
+
+    margin-top:5px;
+
+}
+
+.card-right{
+
+    color:#999;
+
+    font-size:20px;
+
+}
+
+/* ==========================================
+   Back Button
+========================================== */
+
+.back-button{
+
+    display:inline-flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    margin-top:30px;
+
+    color:#005BAC;
+
+    text-decoration:none;
+
+    font-weight:600;
+
+}
+
+.back-button:hover{
+
+    color:#003D73;
+
+}
+
+/* ==========================================
+   Footer
+========================================== */
+
+.footer{
+
+    margin-top:45px;
+
+    text-align:center;
+
+    color:#777;
+
+    font-size:14px;
+
+    border-top:1px solid #DDD;
+
+    padding-top:25px;
+
+}
