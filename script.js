@@ -99,7 +99,12 @@ async function initialisePortal() {
 
         bindLoadingLinks();
 
-        const data = await fetchPortalData();
+        const params = new URLSearchParams(window.location.search);
+        const isFolderPage = Boolean(document.getElementById("sheetContainer"));
+        const data = await fetchPortalData({
+            workspaceId: isFolderPage ? params.get("id") : "",
+            folderId: isFolderPage ? params.get("folder") : ""
+        });
 
         updatePortalDetails(data.portal);
 
@@ -111,7 +116,7 @@ async function initialisePortal() {
 
         if (document.getElementById("sheetContainer")) {
 
-            renderFolderPage(data.workspaces);
+            renderFolderPage(data);
 
         }
 
@@ -163,7 +168,7 @@ function showLoading() {
 
 }
 
-async function fetchPortalData() {
+async function fetchPortalData({ workspaceId = "", folderId = "" } = {}) {
 
     const config = window.PORTAL_CONFIG || {};
 
@@ -173,7 +178,21 @@ async function fetchPortalData() {
 
     }
 
-    const cacheKey = `jbalb-portal:${config.API_URL}`;
+    const endpoint = new URL(config.API_URL);
+
+    if (workspaceId) {
+
+        endpoint.searchParams.set("workspace", workspaceId);
+
+    }
+
+    if (folderId) {
+
+        endpoint.searchParams.set("folder", folderId);
+
+    }
+
+    const cacheKey = `jbalb-portal:${endpoint.href}`;
     const cachedData = getCachedPortalData(cacheKey);
 
     if (cachedData) return cachedData;
@@ -182,7 +201,7 @@ async function fetchPortalData() {
 
     try {
 
-        response = await fetch(config.API_URL);
+        response = await fetch(endpoint.href);
 
     } catch (error) {
 
@@ -216,7 +235,22 @@ async function fetchPortalData() {
 
     }
 
-    if (!data || typeof data !== "object" || !Array.isArray(data.workspaces)) {
+    if (!data || typeof data !== "object") {
+
+        throw new Error("The API JSON does not include portal data.");
+
+    }
+
+    // The deployed API returns a targeted workspace and folder when query
+    // parameters are supplied. Older deployments return the complete tree;
+    // support both formats so the portal remains backward compatible.
+    if (workspaceId && (!data.workspace || !data.folder) && !Array.isArray(data.workspaces)) {
+
+        throw new Error("The API JSON does not include the requested folder data.");
+
+    }
+
+    if (!workspaceId && !Array.isArray(data.workspaces)) {
 
         throw new Error("The API JSON does not include the expected workspaces array.");
 
@@ -359,7 +393,7 @@ function renderHomePage(workspaces) {
    FOLDER PAGE
 =========================== */
 
-function renderFolderPage(workspaces) {
+function renderFolderPage(data) {
 
     const sheetContainer = document.getElementById("sheetContainer");
 
@@ -369,9 +403,15 @@ function renderFolderPage(workspaces) {
 
     const folderId = params.get("folder");
 
-    const workspace = workspaces.find(item => item.id === workspaceId);
+    const isTargetedResponse = Boolean(data.workspace && data.folder);
 
-    const folder = folderId ? findFolderById(workspace, folderId) : workspace;
+    const workspace = isTargetedResponse
+        ? data.workspace
+        : data.workspaces.find(item => item.id === workspaceId);
+
+    const folder = isTargetedResponse
+        ? data.folder
+        : folderId ? findFolderById(workspace, folderId) : workspace;
 
     sheetContainer.innerHTML = "";
 

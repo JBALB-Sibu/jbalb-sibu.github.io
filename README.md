@@ -85,7 +85,7 @@ Update the frontend files, test locally, and push to `main`. The GitHub Actions 
 
 ## Version history
 
-See [CHANGELOG.md](CHANGELOG.md). The current production release is **v1.0.0**.
+See [CHANGELOG.md](CHANGELOG.md). The current production release is **v1.0.1**.
 
 ## Future improvements
 
