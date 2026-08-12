@@ -455,21 +455,10 @@ function createFolderCard(workspaceId, folder) {
 
     const card = document.createElement("a");
 
-    const hasPortalChildren = hasNestedItems(folder);
-
-    if (hasPortalChildren || !folder.url) {
-
-        card.href = `folder.html?id=${encodeURIComponent(workspaceId)}&folder=${encodeURIComponent(folder.id)}`;
-
-    } else {
-
-        card.href = folder.url;
-
-        card.target = "_blank";
-
-        card.rel = "noopener";
-
-    }
+    // Folder contents are loaded on demand. A newly-created folder normally
+    // has no children in the current response yet, so it must still navigate
+    // within the portal instead of opening its Google Drive URL.
+    card.href = `folder.html?id=${encodeURIComponent(workspaceId)}&folder=${encodeURIComponent(folder.id)}`;
 
     card.className = "card";
 
@@ -495,7 +484,7 @@ function createFolderCard(workspaceId, folder) {
 
             <div class="card-right">
 
-                <i class="fa-solid ${hasPortalChildren || !folder.url ? "fa-chevron-right" : "fa-arrow-up-right-from-square"}"></i>
+                <i class="fa-solid fa-chevron-right"></i>
 
             </div>
 
@@ -593,7 +582,7 @@ function getSubfolders(folder) {
 
     const fileFolders = Array.isArray(folder.files) ? folder.files.filter(isFolderItem) : [];
 
-    return [...nestedFolders, ...fileFolders];
+    return getUniqueItems([...nestedFolders, ...fileFolders]);
 
 }
 
@@ -611,7 +600,29 @@ function getFiles(folder) {
 
     const files = Array.isArray(folder.files) ? folder.files.filter(file => !isFolderItem(file)) : [];
 
-    return [...nestedFiles, ...files];
+    return getUniqueItems([...nestedFiles, ...files]);
+
+}
+
+function getUniqueItems(items) {
+
+    const seen = new Set();
+
+    return items.filter(item => {
+
+        const key = item && (item.id || item.url || item.name || item.title);
+
+        if (!key || seen.has(key)) {
+
+            return false;
+
+        }
+
+        seen.add(key);
+
+        return true;
+
+    });
 
 }
 

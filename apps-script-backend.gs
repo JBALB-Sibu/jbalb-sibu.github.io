@@ -15,14 +15,26 @@ const JBALB_PORTAL_DETAILS = {
 const JBALB_PORTAL_PARENT_FOLDER_ID = "";
 const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
 
-function doGet() {
+function doGet(e) {
+  const workspaceId = e && e.parameter ? e.parameter.workspace : "";
+  const folderId = e && e.parameter ? e.parameter.folder : "";
   const output = {
     portal: {
       ...JBALB_PORTAL_DETAILS,
       generated: new Date().toISOString()
-    },
-    workspaces: getJbalbWorkspaces()
+    }
   };
+
+  if (workspaceId) {
+    const workspace = DriveApp.getFolderById(workspaceId);
+    const folder = folderId ? DriveApp.getFolderById(folderId) : workspace;
+
+    output.workspace = getJbalbFolderSummary(workspace);
+    output.workspace.description = getJbalbFolderDescription(output.workspace);
+    output.folder = getJbalbFolderData(folder);
+  } else {
+    output.workspaces = getJbalbWorkspaces();
+  }
 
   return ContentService
     .createTextOutput(JSON.stringify(output))
@@ -66,8 +78,6 @@ function getJbalbFolderData(folder) {
     fileCount: files.length,
     folderCount: folders.length,
     folders,
-    subfolders: folders,
-    children: folders,
     files
   };
 }
@@ -79,12 +89,36 @@ function getJbalbSubfolders(folder) {
   while (iterator.hasNext()) {
     const childFolder = iterator.next();
 
-    folders.push(getJbalbFolderData(childFolder));
+    folders.push(getJbalbFolderSummary(childFolder));
   }
 
   folders.sort((first, second) => first.name.localeCompare(second.name));
 
   return folders;
+}
+
+function getJbalbFolderSummary(folder) {
+  return {
+    id: folder.getId(),
+    name: folder.getName(),
+    title: folder.getName(),
+    url: folder.getUrl(),
+    type: "folder",
+    icon: "fa-folder",
+    fileCount: countJbalbIterator(folder.getFiles()),
+    folderCount: countJbalbIterator(folder.getFolders())
+  };
+}
+
+function countJbalbIterator(iterator) {
+  let count = 0;
+
+  while (iterator.hasNext()) {
+    iterator.next();
+    count += 1;
+  }
+
+  return count;
 }
 
 function getJbalbFolderDescription(folder) {
