@@ -127,6 +127,99 @@ body{
 }
 
 /* ==========================================
+   Portal Counters
+========================================== */
+
+.portal-counters{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,minmax(0,1fr));
+
+    gap:18px;
+
+    margin-bottom:35px;
+
+}
+
+.counter-card{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:18px;
+
+    min-height:132px;
+
+    padding:24px;
+
+    background:white;
+
+    border-radius:16px;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.06);
+
+}
+
+.counter-card > i{
+
+    color:#005BAC;
+
+    font-size:34px;
+
+}
+
+.counter-label,
+.counter-detail{
+
+    margin:0;
+
+}
+
+.counter-label{
+
+    color:#667085;
+
+    font-size:14px;
+
+    font-weight:500;
+
+}
+
+.counter-value{
+
+    margin:4px 0;
+
+    color:#005BAC;
+
+    font-size:32px;
+
+    font-weight:700;
+
+    line-height:1;
+
+}
+
+.counter-detail{
+
+    color:#888;
+
+    font-size:12px;
+
+}
+
+@media (max-width:600px){
+
+    .portal-counters{
+
+        grid-template-columns:1fr;
+
+    }
+
+}
+
+/* ==========================================
    Folder List
 ========================================== */
 

@@ -15,8 +15,16 @@ const JBALB_PORTAL_DETAILS = {
 const JBALB_PORTAL_PARENT_FOLDER_ID = "";
 const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
 const JBALB_PORTAL_CACHE_SECONDS = 120;
+const JBALB_RECENT_FILE_DAYS = 7;
+const JBALB_VISITOR_PROPERTY_KEY = "jbalbPortalVisitors";
 
 function doGet(e) {
+  const action = e && e.parameter ? e.parameter.action : "";
+
+  if (action === "counters") {
+    return getJbalbJsonOutput(JSON.stringify(getJbalbPortalCounters(e.parameter.visitor)));
+  }
+
   const workspaceId = e && e.parameter ? e.parameter.workspace : "";
   const folderId = e && e.parameter ? e.parameter.folder : "";
   const cache = CacheService.getScriptCache();
@@ -66,6 +74,105 @@ function getJbalbJsonOutput(json) {
   return ContentService
     .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getJbalbPortalCounters(visitorId) {
+  const visitorStats = recordJbalbVisitor(visitorId);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = "portal:counters";
+  const cachedStats = cache.get(cacheKey);
+  let stats;
+
+  if (cachedStats) {
+    stats = JSON.parse(cachedStats);
+  } else {
+    stats = getJbalbRecentFileStats();
+
+    try {
+      cache.put(cacheKey, JSON.stringify(stats), JBALB_PORTAL_CACHE_SECONDS);
+    } catch (error) {
+      // Counters remain available if a cache write fails.
+    }
+  }
+
+  return {
+    counters: {
+      recentFiles: stats.recentFiles,
+      recentFileDays: JBALB_RECENT_FILE_DAYS,
+      visitorsToday: visitorStats.visitorsToday,
+      visitorUpdatedAt: visitorStats.updatedAt
+    }
+  };
+}
+
+function getJbalbRecentFileStats() {
+  const since = new Date(Date.now() - JBALB_RECENT_FILE_DAYS * 24 * 60 * 60 * 1000);
+
+  return {
+    recentFiles: countJbalbRecentFiles(getJbalbPortalParentFolder(), since)
+  };
+}
+
+function countJbalbRecentFiles(folder, since) {
+  let count = 0;
+  const files = folder.getFiles();
+
+  while (files.hasNext()) {
+    const file = files.next();
+
+    if (file.getDateCreated() >= since) {
+      count += 1;
+    }
+  }
+
+  const folders = folder.getFolders();
+
+  while (folders.hasNext()) {
+    count += countJbalbRecentFiles(folders.next(), since);
+  }
+
+  return count;
+}
+
+function recordJbalbVisitor(visitorId) {
+  const lock = LockService.getScriptLock();
+  const now = new Date();
+  const today = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  const safeVisitorId = /^[a-zA-Z0-9-]{12,100}$/.test(String(visitorId || ""))
+    ? String(visitorId)
+    : "";
+
+  lock.waitLock(5000);
+
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const savedStats = properties.getProperty(JBALB_VISITOR_PROPERTY_KEY);
+    let stats;
+
+    try {
+      stats = JSON.parse(savedStats || "{}");
+    } catch (error) {
+      stats = {};
+    }
+
+    if (stats.date !== today || !Array.isArray(stats.visitors)) {
+      stats = { date: today, visitors: [] };
+    }
+
+    if (safeVisitorId && !stats.visitors.includes(safeVisitorId)) {
+      stats.visitors.push(safeVisitorId);
+    }
+
+    stats.updatedAt = now.toISOString();
+    properties.setProperty(JBALB_VISITOR_PROPERTY_KEY, JSON.stringify(stats));
+
+    return {
+      visitorsToday: stats.visitors.length,
+      updatedAt: stats.updatedAt
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function getJbalbWorkspaces() {

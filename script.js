@@ -91,6 +91,7 @@ const folderKeys = ["folders", "subfolders", "children", "items"];
 // waiting for Apps Script and Google Drive again on repeat visits.
 const PORTAL_CACHE_TTL_MS = 5 * 60 * 1000;
 const PORTAL_CACHE_PREFIX = "jbalb-portal:v2:";
+const VISITOR_ID_STORAGE_KEY = "jbalb-portal:visitor-id";
 
 document.addEventListener("DOMContentLoaded", initialisePortal);
 
@@ -114,6 +115,7 @@ async function initialisePortal() {
         if (document.getElementById("folderContainer")) {
 
             renderHomePage(data.workspaces);
+            void loadPortalCounters();
 
         }
 
@@ -128,6 +130,102 @@ async function initialisePortal() {
         showError(error.message || "Unable to load portal data. Please check the API configuration.");
 
     }
+
+}
+
+async function loadPortalCounters() {
+
+    const recentFilesCount = document.getElementById("recentFilesCount");
+    const visitorsTodayCount = document.getElementById("visitorsTodayCount");
+    const visitorUpdatedAt = document.getElementById("visitorUpdatedAt");
+
+    if (!recentFilesCount || !visitorsTodayCount || !visitorUpdatedAt) {
+
+        return;
+
+    }
+
+    try {
+
+        const config = window.PORTAL_CONFIG || {};
+        const endpoint = new URL(config.API_URL);
+
+        endpoint.searchParams.set("action", "counters");
+        endpoint.searchParams.set("visitor", getVisitorId());
+
+        const response = await fetch(endpoint.href);
+
+        if (!response.ok) {
+
+            throw new Error("Counter request failed");
+
+        }
+
+        const data = await response.json();
+        const counters = data && data.counters;
+
+        if (!counters) {
+
+            throw new Error("Counter data is unavailable");
+
+        }
+
+        recentFilesCount.textContent = Number(counters.recentFiles || 0).toLocaleString();
+        visitorsTodayCount.textContent = Number(counters.visitorsToday || 0).toLocaleString();
+        visitorUpdatedAt.textContent = formatVisitorTimestamp(counters.visitorUpdatedAt);
+
+    } catch (error) {
+
+        recentFilesCount.textContent = "—";
+        visitorsTodayCount.textContent = "—";
+        visitorUpdatedAt.textContent = "Counters are temporarily unavailable";
+
+    }
+
+}
+
+function getVisitorId() {
+
+    try {
+
+        const existingId = localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+
+        if (existingId) {
+
+            return existingId;
+
+        }
+
+        const visitorId = window.crypto && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+        localStorage.setItem(VISITOR_ID_STORAGE_KEY, visitorId);
+
+        return visitorId;
+
+    } catch (error) {
+
+        return `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    }
+
+}
+
+function formatVisitorTimestamp(timestamp) {
+
+    const date = new Date(timestamp);
+
+    if (Number.isNaN(date.getTime())) {
+
+        return "Updated today";
+
+    }
+
+    return `Updated ${new Intl.DateTimeFormat("en-MY", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    }).format(date)}`;
 
 }
 
