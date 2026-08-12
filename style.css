@@ -302,11 +302,9 @@ body{
 
 }
 
-.card-left i{
+.card-left .resource-icon{
 
     font-size:32px;
-
-    color:#F9AB00;
 
     width:38px;
 
@@ -355,6 +353,22 @@ body{
     margin-top:30px;
 
 }
+
+.folder-icon{
+
+    color:#F9AB00;
+
+}
+
+.file-icon-document{ color:#2B70C9; }
+.file-icon-spreadsheet{ color:#188038; }
+.file-icon-presentation{ color:#E8710A; }
+.file-icon-pdf{ color:#D93025; }
+.file-icon-image{ color:#9334E6; }
+.file-icon-video{ color:#7B1FA2; }
+.file-icon-audio{ color:#00838F; }
+.file-icon-archive{ color:#8D6E63; }
+.file-icon-default{ color:#667085; }
 
 .back-button,
 .home-button{

@@ -460,7 +460,7 @@ function renderHomePage(workspaces) {
 
             <div class="card-left">
 
-                <i class="fa-solid ${workspace.icon || "fa-folder"}"></i>
+                <i class="fa-solid ${workspace.icon || "fa-folder"} resource-icon folder-icon"></i>
 
                 <div>
 
@@ -583,7 +583,7 @@ function createFolderCard(workspaceId, folder, folderTrail = []) {
 
             <div class="card-left">
 
-                <i class="fa-solid ${folder.icon || "fa-folder"}"></i>
+                <i class="fa-solid ${folder.icon || "fa-folder"} resource-icon folder-icon"></i>
 
                 <div>
 
@@ -696,7 +696,7 @@ function createFileCard(file) {
 
                 <div class="card-left">
 
-                    <i class="fa-solid ${getFileIcon(file)}"></i>
+                    <i class="fa-solid ${getFileIcon(file)} resource-icon ${getFileIconClass(file)}"></i>
 
                     <div>
 
@@ -842,29 +842,11 @@ function hasNestedItems(item) {
 
 function getFolderLabel(folder) {
 
-    if (folder.description) {
+    const subfolderCount = Number.isFinite(folder.folderCount)
+        ? folder.folderCount
+        : getSubfolders(folder).length;
 
-        return folder.description;
-
-    }
-
-    const subfolderCount = getSubfolders(folder).length;
-
-    const fileCount = Number.isFinite(folder.fileCount) ? folder.fileCount : getFiles(folder).length;
-
-    if (subfolderCount && fileCount) {
-
-        return `${subfolderCount} folders, ${fileCount} files`;
-
-    }
-
-    if (subfolderCount) {
-
-        return `${subfolderCount} folders`;
-
-    }
-
-    return `${fileCount} files`;
+    return `${subfolderCount} subfolder${subfolderCount === 1 ? "" : "s"}`;
 
 }
 
@@ -921,6 +903,63 @@ function getFileIcon(file) {
     const extension = getFileExtension(file.name);
 
     return fileIcons[extension] || "fa-file";
+
+}
+
+function getFileIconClass(file) {
+
+    const mimeType = String(file.mimeType || "").toLowerCase();
+    const type = String(getInferredFileType(file) || file.type || "").toLowerCase();
+
+    if (mimeType === "application/vnd.google-apps.document" || ["doc", "docs", "docx", "document", "word"].includes(type)) {
+
+        return "file-icon-document";
+
+    }
+
+    if (mimeType === "application/vnd.google-apps.spreadsheet" || ["sheet", "sheets", "csv", "xls", "xlsx", "excel"].includes(type)) {
+
+        return "file-icon-spreadsheet";
+
+    }
+
+    if (mimeType === "application/vnd.google-apps.presentation" || ["slide", "slides", "ppt", "pptx", "powerpoint"].includes(type)) {
+
+        return "file-icon-presentation";
+
+    }
+
+    if (type === "pdf") {
+
+        return "file-icon-pdf";
+
+    }
+
+    if (["image", "photo", "jpg", "jpeg", "png"].includes(type) || mimeType.startsWith("image/")) {
+
+        return "file-icon-image";
+
+    }
+
+    if (type === "video" || mimeType.startsWith("video/")) {
+
+        return "file-icon-video";
+
+    }
+
+    if (type === "audio" || mimeType.startsWith("audio/")) {
+
+        return "file-icon-audio";
+
+    }
+
+    if (type === "zip") {
+
+        return "file-icon-archive";
+
+    }
+
+    return "file-icon-default";
 
 }
 

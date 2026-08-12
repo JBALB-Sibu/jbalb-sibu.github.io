@@ -256,15 +256,7 @@ function countJbalbIterator(iterator) {
 }
 
 function getJbalbFolderDescription(folder) {
-  if (folder.folderCount && folder.fileCount) {
-    return `${folder.folderCount} folders, ${folder.fileCount} files`;
-  }
-
-  if (folder.folderCount) {
-    return `${folder.folderCount} folders`;
-  }
-
-  return `${folder.fileCount} files`;
+  return `${folder.folderCount} subfolder${folder.folderCount === 1 ? "" : "s"}`;
 }
 
 function getJbalbFolderFiles(folder) {
