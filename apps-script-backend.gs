@@ -14,7 +14,7 @@ const JBALB_PORTAL_DETAILS = {
 // Optional: paste the parent Drive folder ID here if more than one folder has this name.
 const JBALB_PORTAL_PARENT_FOLDER_ID = "";
 const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
-const JBALB_PORTAL_CACHE_SECONDS = 120;
+const JBALB_PORTAL_CACHE_SECONDS = 600;
 const JBALB_RECENT_FILE_DAYS = 7;
 const JBALB_VISITOR_PROPERTY_KEY = "jbalbPortalVisitors";
 
@@ -250,14 +250,15 @@ function getJbalbFolderFiles(folder) {
 
   while (iterator.hasNext()) {
     const file = iterator.next();
+    const name = file.getName();
+    const mimeType = file.getMimeType();
 
     files.push({
       id: file.getId(),
-      name: file.getName(),
+      name,
       url: file.getUrl(),
-      mimeType: file.getMimeType(),
-      type: getJbalbPortalFileType(file),
-      updated: file.getLastUpdated().toISOString()
+      mimeType,
+      type: getJbalbPortalFileType(mimeType, name)
     });
   }
 
@@ -266,9 +267,7 @@ function getJbalbFolderFiles(folder) {
   return files;
 }
 
-function getJbalbPortalFileType(file) {
-  const mimeType = file.getMimeType();
-  const name = file.getName();
+function getJbalbPortalFileType(mimeType, name) {
 
   if (mimeType === MimeType.GOOGLE_DOCS) return "doc";
   if (mimeType === MimeType.GOOGLE_FORMS) return "form";

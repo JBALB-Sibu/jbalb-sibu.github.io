@@ -89,7 +89,7 @@ const googleMimeTypes = {
 const folderKeys = ["folders", "subfolders", "children", "items"];
 // Keep recently visited folders available across browser sessions. This avoids
 // waiting for Apps Script and Google Drive again on repeat visits.
-const PORTAL_CACHE_TTL_MS = 5 * 60 * 1000;
+const PORTAL_CACHE_TTL_MS = 15 * 60 * 1000;
 const PORTAL_CACHE_PREFIX = "jbalb-portal:v2:";
 const VISITOR_ID_STORAGE_KEY = "jbalb-portal:visitor-id";
 
