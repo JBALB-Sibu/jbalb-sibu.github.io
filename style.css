@@ -251,15 +251,26 @@ body{
    Back Button
 ========================================== */
 
-.back-button{
+.folder-navigation{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:22px;
+
+    margin-top:30px;
+
+}
+
+.back-button,
+.home-button{
 
     display:inline-flex;
 
     align-items:center;
 
     gap:10px;
-
-    margin-top:30px;
 
     color:#005BAC;
 
@@ -269,7 +280,8 @@ body{
 
 }
 
-.back-button:hover{
+.back-button:hover,
+.home-button:hover{
 
     color:#003D73;
 

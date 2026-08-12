@@ -402,6 +402,7 @@ function renderFolderPage(data) {
     const workspaceId = params.get("id");
 
     const folderId = params.get("folder");
+    const folderTrail = getFolderTrail(params);
 
     const isTargetedResponse = Boolean(data.workspace && data.folder);
 
@@ -425,7 +426,7 @@ function renderFolderPage(data) {
 
     document.getElementById("folderTitle").textContent = getItemTitle(folder);
 
-    updateFolderBackButton(workspace, folder, workspaceId, folderId, params.get("parent"));
+    updateFolderBackButton(workspace, workspaceId, folderId, folderTrail);
 
     const subfolders = getSubfolders(folder);
 
@@ -441,7 +442,9 @@ function renderFolderPage(data) {
 
     subfolders.forEach(subfolder => {
 
-        sheetContainer.appendChild(createFolderCard(workspace.id, subfolder, folderId ? folder.id : ""));
+        const childTrail = folderId ? [...folderTrail, folder.id] : [];
+
+        sheetContainer.appendChild(createFolderCard(workspace.id, subfolder, childTrail));
 
     });
 
@@ -453,7 +456,7 @@ function renderFolderPage(data) {
 
 }
 
-function createFolderCard(workspaceId, folder, parentFolderId = "") {
+function createFolderCard(workspaceId, folder, folderTrail = []) {
 
     const card = document.createElement("a");
 
@@ -465,9 +468,9 @@ function createFolderCard(workspaceId, folder, parentFolderId = "") {
     destination.searchParams.set("id", workspaceId);
     destination.searchParams.set("folder", folder.id);
 
-    if (parentFolderId) {
+    if (folderTrail.length) {
 
-        destination.searchParams.set("parent", parentFolderId);
+        destination.searchParams.set("trail", folderTrail.join(","));
 
     }
 
@@ -507,7 +510,26 @@ function createFolderCard(workspaceId, folder, parentFolderId = "") {
 
 }
 
-function updateFolderBackButton(workspace, folder, workspaceId, folderId, parentFolderId) {
+function getFolderTrail(params) {
+
+    const trail = String(params.get("trail") || "")
+        .split(",")
+        .map(folderId => folderId.trim())
+        .filter(Boolean);
+
+    // Supports links created by the previous version while they remain open.
+    const legacyParentId = String(params.get("parent") || "").trim();
+
+    if (!trail.length && legacyParentId) {
+
+        trail.push(legacyParentId);
+
+    }
+
+    return trail;
+}
+
+function updateFolderBackButton(workspace, workspaceId, folderId, folderTrail) {
 
     const backButton = document.getElementById("backButton");
 
@@ -533,9 +555,18 @@ function updateFolderBackButton(workspace, folder, workspaceId, folderId, parent
 
     destination.searchParams.set("id", workspaceId || workspace.id);
 
-    if (parentFolderId) {
+    if (folderTrail.length) {
+
+        const parentFolderId = folderTrail[folderTrail.length - 1];
+        const parentTrail = folderTrail.slice(0, -1);
 
         destination.searchParams.set("folder", parentFolderId);
+
+        if (parentTrail.length) {
+
+            destination.searchParams.set("trail", parentTrail.join(","));
+
+        }
 
         if (label) label.textContent = "Back to Previous Folder";
 
