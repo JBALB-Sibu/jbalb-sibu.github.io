@@ -15,6 +15,7 @@ const JBALB_PORTAL_DETAILS = {
 const JBALB_PORTAL_PARENT_FOLDER_ID = "";
 const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
 const JBALB_PORTAL_CACHE_SECONDS = 600;
+const JBALB_FILES_PER_PAGE = 50;
 const JBALB_RECENT_FILE_DAYS = 7;
 const JBALB_VISITOR_PROPERTY_KEY = "jbalbPortalVisitors";
 
@@ -27,8 +28,9 @@ function doGet(e) {
 
   const workspaceId = e && e.parameter ? e.parameter.workspace : "";
   const folderId = e && e.parameter ? e.parameter.folder : "";
+  const fileOffset = getJbalbFileOffset(e && e.parameter ? e.parameter.fileOffset : "");
   const cache = CacheService.getScriptCache();
-  const cacheKey = getJbalbPortalCacheKey(workspaceId, folderId);
+  const cacheKey = getJbalbPortalCacheKey(workspaceId, folderId, fileOffset);
   const cachedOutput = cache.get(cacheKey);
 
   if (cachedOutput) {
@@ -48,7 +50,7 @@ function doGet(e) {
 
     output.workspace = getJbalbFolderSummary(workspace);
     output.workspace.description = getJbalbFolderDescription(output.workspace);
-    output.folder = getJbalbFolderData(folder);
+    output.folder = getJbalbFolderData(folder, fileOffset);
   } else {
     output.workspaces = getJbalbWorkspaces();
   }
@@ -66,8 +68,14 @@ function doGet(e) {
   return getJbalbJsonOutput(json);
 }
 
-function getJbalbPortalCacheKey(workspaceId, folderId) {
-  return `portal:${workspaceId || "home"}:${folderId || "root"}`;
+function getJbalbFileOffset(value) {
+  const offset = Number(value);
+
+  return Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
+}
+
+function getJbalbPortalCacheKey(workspaceId, folderId, fileOffset) {
+  return `portal:${workspaceId || "home"}:${folderId || "root"}:${fileOffset || 0}`;
 }
 
 function getJbalbJsonOutput(json) {
@@ -198,8 +206,8 @@ function getJbalbPortalParentFolder() {
   return folders.next();
 }
 
-function getJbalbFolderData(folder) {
-  const files = getJbalbFolderFiles(folder);
+function getJbalbFolderData(folder, fileOffset) {
+  const filePage = getJbalbFolderFiles(folder, fileOffset);
   const folders = getJbalbSubfolders(folder);
 
   return {
@@ -210,7 +218,8 @@ function getJbalbFolderData(folder) {
     type: "folder",
     icon: "fa-folder",
     folders,
-    files
+    files: filePage.files,
+    hasMoreFiles: filePage.hasMoreFiles
   };
 }
 
@@ -244,11 +253,17 @@ function getJbalbFolderDescription(folder) {
   return "Open workspace";
 }
 
-function getJbalbFolderFiles(folder) {
+function getJbalbFolderFiles(folder, offset) {
   const files = [];
   const iterator = folder.getFiles();
+  let skipped = 0;
 
-  while (iterator.hasNext()) {
+  while (iterator.hasNext() && skipped < offset) {
+    iterator.next();
+    skipped += 1;
+  }
+
+  while (iterator.hasNext() && files.length < JBALB_FILES_PER_PAGE) {
     const file = iterator.next();
     const name = file.getName();
     const mimeType = file.getMimeType();
@@ -264,7 +279,10 @@ function getJbalbFolderFiles(folder) {
 
   files.sort((first, second) => first.name.localeCompare(second.name));
 
-  return files;
+  return {
+    files,
+    hasMoreFiles: iterator.hasNext()
+  };
 }
 
 function getJbalbPortalFileType(mimeType, name) {

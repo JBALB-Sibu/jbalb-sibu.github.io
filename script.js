@@ -116,6 +116,7 @@ async function initialisePortal() {
 
             renderHomePage(data.workspaces);
             void loadPortalCounters();
+            prefetchWorkspacePages(data.workspaces);
 
         }
 
@@ -269,7 +270,7 @@ function showLoading() {
 
 }
 
-async function fetchPortalData({ workspaceId = "", folderId = "" } = {}) {
+async function fetchPortalData({ workspaceId = "", folderId = "", fileOffset = 0 } = {}) {
 
     const config = window.PORTAL_CONFIG || {};
 
@@ -290,6 +291,12 @@ async function fetchPortalData({ workspaceId = "", folderId = "" } = {}) {
     if (folderId) {
 
         endpoint.searchParams.set("folder", folderId);
+
+    }
+
+    if (fileOffset > 0) {
+
+        endpoint.searchParams.set("fileOffset", fileOffset);
 
     }
 
@@ -554,6 +561,110 @@ function renderFolderPage(data) {
         sheetContainer.appendChild(createFileCard(file));
 
     });
+
+    if (folder.hasMoreFiles) {
+
+        sheetContainer.appendChild(createLoadMoreFilesButton(workspace.id, folder.id, files.length));
+
+    }
+
+    prefetchFolderPages(workspace.id, subfolders);
+
+}
+
+function createLoadMoreFilesButton(workspaceId, folderId, initialOffset) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "load-more-button";
+    button.dataset.offset = String(initialOffset);
+    button.innerHTML = '<i class="fa-solid fa-plus"></i> Load more files';
+
+    button.addEventListener("click", async () => {
+
+        const offset = Number(button.dataset.offset || 0);
+
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading files…';
+
+        try {
+
+            const data = await fetchPortalData({ workspaceId, folderId, fileOffset: offset });
+            const files = getFiles(data.folder);
+
+            files.forEach(file => {
+
+                button.before(createFileCard(file));
+
+            });
+
+            const nextOffset = offset + files.length;
+
+            if (data.folder.hasMoreFiles && files.length) {
+
+                button.dataset.offset = String(nextOffset);
+                button.disabled = false;
+                button.innerHTML = '<i class="fa-solid fa-plus"></i> Load more files';
+
+            } else {
+
+                button.remove();
+
+            }
+
+        } catch (error) {
+
+            button.disabled = false;
+            button.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Try loading more files';
+
+        }
+
+    });
+
+    return button;
+
+}
+
+function prefetchWorkspacePages(workspaces) {
+
+    window.setTimeout(() => {
+
+        workspaces.slice(0, 6).reduce((queue, workspace) => queue.then(async () => {
+
+            try {
+
+                await fetchPortalData({ workspaceId: workspace.id });
+
+            } catch (error) {
+
+                // Prefetching is optional and must not interrupt the portal.
+            }
+
+        }), Promise.resolve());
+
+    }, 750);
+
+}
+
+function prefetchFolderPages(workspaceId, folders) {
+
+    window.setTimeout(() => {
+
+        folders.slice(0, 6).reduce((queue, folder) => queue.then(async () => {
+
+            try {
+
+                await fetchPortalData({ workspaceId, folderId: folder.id });
+
+            } catch (error) {
+
+                // Prefetching is optional and must not interrupt the portal.
+            }
+
+        }), Promise.resolve());
+
+    }, 750);
 
 }
 

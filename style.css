@@ -254,6 +254,42 @@ body{
 
 }
 
+.load-more-button{
+
+    align-self:center;
+
+    padding:12px 20px;
+
+    border:1px solid #005BAC;
+
+    border-radius:10px;
+
+    background:white;
+
+    color:#005BAC;
+
+    cursor:pointer;
+
+    font:inherit;
+
+    font-weight:600;
+
+}
+
+.load-more-button:hover:not(:disabled){
+
+    background:#EAF3FC;
+
+}
+
+.load-more-button:disabled{
+
+    cursor:wait;
+
+    opacity:.7;
+
+}
+
 /* ==========================================
    Cards
 ========================================== */
