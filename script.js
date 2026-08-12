@@ -425,6 +425,8 @@ function renderFolderPage(data) {
 
     document.getElementById("folderTitle").textContent = getItemTitle(folder);
 
+    updateFolderBackButton(workspace, folder, workspaceId, folderId, params.get("parent"));
+
     const subfolders = getSubfolders(folder);
 
     const files = getFiles(folder);
@@ -439,7 +441,7 @@ function renderFolderPage(data) {
 
     subfolders.forEach(subfolder => {
 
-        sheetContainer.appendChild(createFolderCard(workspace.id, subfolder));
+        sheetContainer.appendChild(createFolderCard(workspace.id, subfolder, folderId ? folder.id : ""));
 
     });
 
@@ -451,14 +453,25 @@ function renderFolderPage(data) {
 
 }
 
-function createFolderCard(workspaceId, folder) {
+function createFolderCard(workspaceId, folder, parentFolderId = "") {
 
     const card = document.createElement("a");
 
     // Folder contents are loaded on demand. A newly-created folder normally
     // has no children in the current response yet, so it must still navigate
     // within the portal instead of opening its Google Drive URL.
-    card.href = `folder.html?id=${encodeURIComponent(workspaceId)}&folder=${encodeURIComponent(folder.id)}`;
+    const destination = new URL("folder.html", window.location.href);
+
+    destination.searchParams.set("id", workspaceId);
+    destination.searchParams.set("folder", folder.id);
+
+    if (parentFolderId) {
+
+        destination.searchParams.set("parent", parentFolderId);
+
+    }
+
+    card.href = `${destination.pathname}${destination.search}`;
 
     card.className = "card";
 
@@ -492,6 +505,47 @@ function createFolderCard(workspaceId, folder) {
 
     return card;
 
+}
+
+function updateFolderBackButton(workspace, folder, workspaceId, folderId, parentFolderId) {
+
+    const backButton = document.getElementById("backButton");
+
+    if (!backButton) {
+
+        return;
+
+    }
+
+    const label = backButton.querySelector("span");
+
+    if (!folderId) {
+
+        backButton.href = "index.html";
+
+        if (label) label.textContent = "Back to Home";
+
+        return;
+
+    }
+
+    const destination = new URL("folder.html", window.location.href);
+
+    destination.searchParams.set("id", workspaceId || workspace.id);
+
+    if (parentFolderId) {
+
+        destination.searchParams.set("folder", parentFolderId);
+
+        if (label) label.textContent = "Back to Previous Folder";
+
+    } else {
+
+        if (label) label.textContent = `Back to ${getItemTitle(workspace)}`;
+
+    }
+
+    backButton.href = `${destination.pathname}${destination.search}`;
 }
 
 function createFileCard(file) {
