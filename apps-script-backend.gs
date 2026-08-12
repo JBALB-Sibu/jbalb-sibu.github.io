@@ -14,10 +14,19 @@ const JBALB_PORTAL_DETAILS = {
 // Optional: paste the parent Drive folder ID here if more than one folder has this name.
 const JBALB_PORTAL_PARENT_FOLDER_ID = "";
 const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
+const JBALB_PORTAL_CACHE_SECONDS = 120;
 
 function doGet(e) {
   const workspaceId = e && e.parameter ? e.parameter.workspace : "";
   const folderId = e && e.parameter ? e.parameter.folder : "";
+  const cache = CacheService.getScriptCache();
+  const cacheKey = getJbalbPortalCacheKey(workspaceId, folderId);
+  const cachedOutput = cache.get(cacheKey);
+
+  if (cachedOutput) {
+    return getJbalbJsonOutput(cachedOutput);
+  }
+
   const output = {
     portal: {
       ...JBALB_PORTAL_DETAILS,
@@ -36,8 +45,26 @@ function doGet(e) {
     output.workspaces = getJbalbWorkspaces();
   }
 
+  const json = JSON.stringify(output);
+
+  // Cache shared results briefly. This reduces repeated Drive reads when
+  // several colleagues open the same workspace at the same time.
+  try {
+    cache.put(cacheKey, json, JBALB_PORTAL_CACHE_SECONDS);
+  } catch (error) {
+    // The portal still works if a response exceeds the Apps Script cache limit.
+  }
+
+  return getJbalbJsonOutput(json);
+}
+
+function getJbalbPortalCacheKey(workspaceId, folderId) {
+  return `portal:${workspaceId || "home"}:${folderId || "root"}`;
+}
+
+function getJbalbJsonOutput(json) {
   return ContentService
-    .createTextOutput(JSON.stringify(output))
+    .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
 

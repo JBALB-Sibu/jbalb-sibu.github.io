@@ -19,7 +19,8 @@ Google Drive (workspaces and files)
 - Automatically discovers workspaces and folders from Google Drive.
 - Opens Google Workspace resources and other Drive files directly.
 - Responsive JBALB-branded interface.
-- Short-lived session cache for quicker repeat navigation.
+- Five-minute browser cache for quicker repeat navigation, including after reopening the browser.
+- Two-minute shared Apps Script cache to reduce repeated Google Drive reads for concurrent users.
 - GitHub Pages deployment workflow with HTML and JavaScript validation.
 
 ## Folder structure
@@ -68,7 +69,7 @@ Create a folder under the configured parent Drive folder (`JBALB Sibu Workspace 
 
 ### Add Google Sheets or other resources
 
-Add the file to the appropriate workspace folder in Drive. The API detects Google Sheets and standard file types and the portal displays an appropriate link.
+Add the file to the appropriate workspace folder in Drive. The API detects Google Sheets and standard file types and the portal displays an appropriate link. Cached folder lists refresh automatically within a few minutes.
 
 ### Update the portal
 

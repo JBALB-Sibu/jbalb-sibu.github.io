@@ -87,7 +87,10 @@ const googleMimeTypes = {
 };
 
 const folderKeys = ["folders", "subfolders", "children", "items"];
-const PORTAL_CACHE_TTL_MS = 2 * 60 * 1000;
+// Keep recently visited folders available across browser sessions. This avoids
+// waiting for Apps Script and Google Drive again on repeat visits.
+const PORTAL_CACHE_TTL_MS = 5 * 60 * 1000;
+const PORTAL_CACHE_PREFIX = "jbalb-portal:v2:";
 
 document.addEventListener("DOMContentLoaded", initialisePortal);
 
@@ -192,7 +195,7 @@ async function fetchPortalData({ workspaceId = "", folderId = "" } = {}) {
 
     }
 
-    const cacheKey = `jbalb-portal:${endpoint.href}`;
+    const cacheKey = `${PORTAL_CACHE_PREFIX}${endpoint.href}`;
     const cachedData = getCachedPortalData(cacheKey);
 
     if (cachedData) return cachedData;
@@ -266,7 +269,7 @@ function getCachedPortalData(key) {
 
     try {
 
-        const cached = JSON.parse(sessionStorage.getItem(key));
+        const cached = JSON.parse(localStorage.getItem(key));
 
         return cached && Date.now() - cached.savedAt < PORTAL_CACHE_TTL_MS ? cached.data : null;
 
@@ -282,7 +285,7 @@ function setCachedPortalData(key, data) {
 
     try {
 
-        sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
+        localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
 
     } catch (error) {
 
