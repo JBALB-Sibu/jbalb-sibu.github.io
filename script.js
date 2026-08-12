@@ -842,11 +842,7 @@ function hasNestedItems(item) {
 
 function getFolderLabel(folder) {
 
-    const subfolderCount = Number.isFinite(folder.folderCount)
-        ? folder.folderCount
-        : getSubfolders(folder).length;
-
-    return `${subfolderCount} subfolder${subfolderCount === 1 ? "" : "s"}`;
+    return folder.description || "Open folder";
 
 }
 

@@ -209,8 +209,6 @@ function getJbalbFolderData(folder) {
     url: folder.getUrl(),
     type: "folder",
     icon: "fa-folder",
-    fileCount: files.length,
-    folderCount: folders.length,
     folders,
     files
   };
@@ -238,25 +236,12 @@ function getJbalbFolderSummary(folder) {
     title: folder.getName(),
     url: folder.getUrl(),
     type: "folder",
-    icon: "fa-folder",
-    fileCount: countJbalbIterator(folder.getFiles()),
-    folderCount: countJbalbIterator(folder.getFolders())
+    icon: "fa-folder"
   };
 }
 
-function countJbalbIterator(iterator) {
-  let count = 0;
-
-  while (iterator.hasNext()) {
-    iterator.next();
-    count += 1;
-  }
-
-  return count;
-}
-
 function getJbalbFolderDescription(folder) {
-  return `${folder.folderCount} subfolder${folder.folderCount === 1 ? "" : "s"}`;
+  return "Open workspace";
 }
 
 function getJbalbFolderFiles(folder) {
