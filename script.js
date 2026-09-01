@@ -116,7 +116,6 @@ async function initialisePortal() {
 
             renderHomePage(data.workspaces);
             void loadPortalCounters();
-            prefetchWorkspacePages(data.workspaces);
 
         }
 
@@ -305,17 +304,7 @@ async function fetchPortalData({ workspaceId = "", folderId = "", fileOffset = 0
 
     if (cachedData) return cachedData;
 
-    let response;
-
-    try {
-
-        response = await fetch(endpoint.href);
-
-    } catch (error) {
-
-        throw new Error("Unable to reach the Google Apps Script API. Check that the deployment is public and allows access from this page.");
-
-    }
+    const response = await fetchPortalResponse(endpoint.href);
 
     if (!response.ok) {
 
@@ -367,6 +356,57 @@ async function fetchPortalData({ workspaceId = "", folderId = "", fileOffset = 0
     setCachedPortalData(cacheKey, data);
 
     return data;
+
+}
+
+async function fetchPortalResponse(url) {
+
+    const attempts = 3;
+    let lastError;
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+
+        try {
+
+            const response = await fetch(url);
+
+            if (response.ok) {
+
+                return response;
+
+            }
+
+            lastError = new Error(`API request failed with status ${response.status}`);
+
+            // Apps Script occasionally returns a temporary 404 while a web-app
+            // request is waking up. Retry it before showing an error.
+            if (response.status !== 404 && response.status < 500) {
+
+                throw lastError;
+
+            }
+
+        } catch (error) {
+
+            lastError = error;
+
+        }
+
+        if (attempt < attempts - 1) {
+
+            await new Promise(resolve => window.setTimeout(resolve, 400 * (attempt + 1)));
+
+        }
+
+    }
+
+    if (lastError && /^API request failed/.test(lastError.message)) {
+
+        throw lastError;
+
+    }
+
+    throw new Error("Unable to reach the Google Apps Script API. Check that the deployment is public and allows access from this page.");
 
 }
 
@@ -568,8 +608,6 @@ function renderFolderPage(data) {
 
     }
 
-    prefetchFolderPages(workspace.id, subfolders);
-
 }
 
 function createLoadMoreFilesButton(workspaceId, folderId, initialOffset) {
@@ -626,47 +664,6 @@ function createLoadMoreFilesButton(workspaceId, folderId, initialOffset) {
 
 }
 
-function prefetchWorkspacePages(workspaces) {
-
-    window.setTimeout(() => {
-
-        workspaces.slice(0, 6).reduce((queue, workspace) => queue.then(async () => {
-
-            try {
-
-                await fetchPortalData({ workspaceId: workspace.id });
-
-            } catch (error) {
-
-                // Prefetching is optional and must not interrupt the portal.
-            }
-
-        }), Promise.resolve());
-
-    }, 750);
-
-}
-
-function prefetchFolderPages(workspaceId, folders) {
-
-    window.setTimeout(() => {
-
-        folders.slice(0, 6).reduce((queue, folder) => queue.then(async () => {
-
-            try {
-
-                await fetchPortalData({ workspaceId, folderId: folder.id });
-
-            } catch (error) {
-
-                // Prefetching is optional and must not interrupt the portal.
-            }
-
-        }), Promise.resolve());
-
-    }, 750);
-
-}
 
 function createFolderCard(workspaceId, folder, folderTrail = []) {
 
