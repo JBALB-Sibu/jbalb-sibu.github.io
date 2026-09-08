@@ -83,7 +83,9 @@
             </article>
         </section>
 
-        <section class="section">
+        <div class="home-layout">
+
+        <section class="section workspace-section">
 
     <h2 class="section-title">
 
@@ -98,6 +100,27 @@
     </div>
 
 </section>
+
+        <aside class="recent-panel" aria-labelledby="recentFilesTitle">
+            <div class="recent-panel-heading">
+                <div>
+                    <h2 id="recentFilesTitle" class="recent-panel-title">
+                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                        Recently Added
+                    </h2>
+                    <p class="recent-panel-description">Latest five files</p>
+                </div>
+                <span id="recentFilesPosition" class="recent-files-position" aria-live="off"></span>
+            </div>
+
+            <div id="recentFilesRotator" class="recent-files-rotator" aria-live="off">
+                <p class="recent-files-loading">Loading recently added files…</p>
+            </div>
+
+            <div id="recentFilesDots" class="recent-files-dots" aria-label="Choose a recently added file"></div>
+        </aside>
+
+        </div>
 
         <footer class="footer">
 

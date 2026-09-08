@@ -90,8 +90,10 @@ const folderKeys = ["folders", "subfolders", "children", "items"];
 // Keep recently visited folders available across browser sessions. This avoids
 // waiting for Apps Script and Google Drive again on repeat visits.
 const PORTAL_CACHE_TTL_MS = 15 * 60 * 1000;
-const PORTAL_CACHE_PREFIX = "jbalb-portal:v2:";
+const PORTAL_CACHE_PREFIX = "jbalb-portal:v3:";
 const VISITOR_ID_STORAGE_KEY = "jbalb-portal:visitor-id";
+const RECENT_FILES_ROTATION_MS = 5000;
+let recentFilesRotationTimer = null;
 
 document.addEventListener("DOMContentLoaded", initialisePortal);
 
@@ -115,6 +117,7 @@ async function initialisePortal() {
         if (document.getElementById("folderContainer")) {
 
             renderHomePage(data.workspaces);
+            renderRecentlyAdded(data.recentFiles);
             void loadPortalCounters();
 
         }
@@ -302,7 +305,10 @@ async function fetchPortalData({ workspaceId = "", folderId = "", fileOffset = 0
     const cacheKey = `${PORTAL_CACHE_PREFIX}${endpoint.href}`;
     const cachedData = getCachedPortalData(cacheKey);
 
-    if (cachedData) return cachedData;
+    // The home page needs the recentFiles field added by the current backend.
+    // Do not keep displaying an older cached home response after that backend
+    // has been deployed; a fresh request will obtain the new data immediately.
+    if (cachedData && (workspaceId || Array.isArray(cachedData.recentFiles))) return cachedData;
 
     const response = await fetchPortalResponse(endpoint.href);
 
@@ -353,7 +359,14 @@ async function fetchPortalData({ workspaceId = "", folderId = "", fileOffset = 0
 
     }
 
-    setCachedPortalData(cacheKey, data);
+    // Older Apps Script deployments do not return recentFiles. Leaving those
+    // responses uncached means the panel starts working as soon as the updated
+    // deployment is published, without a browser-cache wait.
+    if (workspaceId || Array.isArray(data.recentFiles)) {
+
+        setCachedPortalData(cacheKey, data);
+
+    }
 
     return data;
 
@@ -534,6 +547,160 @@ function renderHomePage(workspaces) {
         folderContainer.appendChild(card);
 
     });
+
+}
+
+function renderRecentlyAdded(files) {
+
+    const rotator = document.getElementById("recentFilesRotator");
+    const dots = document.getElementById("recentFilesDots");
+    const position = document.getElementById("recentFilesPosition");
+
+    if (!rotator || !dots || !position) {
+
+        return;
+
+    }
+
+    if (recentFilesRotationTimer) {
+
+        window.clearInterval(recentFilesRotationTimer);
+        recentFilesRotationTimer = null;
+
+    }
+
+    rotator.innerHTML = "";
+    dots.innerHTML = "";
+    position.textContent = "";
+
+    if (!Array.isArray(files)) {
+
+        rotator.innerHTML = '<p class="recent-files-empty">Recently added files are unavailable. Please update the portal service.</p>';
+        return;
+
+    }
+
+    const recentFiles = files
+        .filter(file => file && file.url)
+        .sort((first, second) => new Date(second.createdAt || 0) - new Date(first.createdAt || 0))
+        .slice(0, 5);
+
+    if (!recentFiles.length) {
+
+        rotator.innerHTML = '<p class="recent-files-empty">No files have been added yet.</p>';
+        return;
+
+    }
+
+    let activeIndex = 0;
+    let rotationPaused = false;
+    const dotButtons = recentFiles.map((file, index) => {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "recent-files-dot";
+        button.setAttribute("aria-label", `Show recent file ${index + 1}: ${getItemTitle(file)}`);
+        button.addEventListener("click", () => showItem(index));
+        dots.appendChild(button);
+
+        return button;
+
+    });
+
+    function showItem(index) {
+
+        activeIndex = index;
+        const file = recentFiles[activeIndex];
+        const link = document.createElement("a");
+        const icon = document.createElement("i");
+        const details = document.createElement("span");
+        const title = document.createElement("span");
+        const date = document.createElement("span");
+        const externalIcon = document.createElement("i");
+
+        link.className = "recent-file-link";
+        link.href = file.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.title = `Open ${getItemTitle(file)}`;
+
+        icon.className = `fa-solid ${getFileIcon(file)} resource-icon ${getFileIconClass(file)}`;
+        icon.setAttribute("aria-hidden", "true");
+
+        details.className = "recent-file-details";
+        title.className = "recent-file-title";
+        title.textContent = getItemTitle(file);
+        date.className = "recent-file-date";
+        date.textContent = formatRecentFileDate(file.createdAt);
+
+        externalIcon.className = "fa-solid fa-arrow-up-right-from-square recent-file-external";
+        externalIcon.setAttribute("aria-hidden", "true");
+
+        details.append(title, date);
+        link.append(icon, details, externalIcon);
+        rotator.replaceChildren(link);
+
+        position.textContent = `${activeIndex + 1} / ${recentFiles.length}`;
+        dotButtons.forEach((button, buttonIndex) => {
+
+            const isCurrent = buttonIndex === activeIndex;
+
+            button.classList.toggle("is-active", isCurrent);
+            button.setAttribute("aria-current", String(isCurrent));
+
+        });
+
+    }
+
+    function pauseRotation() {
+
+        rotationPaused = true;
+
+    }
+
+    function resumeRotation() {
+
+        rotationPaused = false;
+
+    }
+
+    rotator.addEventListener("mouseenter", pauseRotation);
+    rotator.addEventListener("mouseleave", resumeRotation);
+    rotator.addEventListener("focusin", pauseRotation);
+    rotator.addEventListener("focusout", resumeRotation);
+
+    showItem(activeIndex);
+
+    if (recentFiles.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+
+        recentFilesRotationTimer = window.setInterval(() => {
+
+            if (!rotationPaused) {
+
+                showItem((activeIndex + 1) % recentFiles.length);
+
+            }
+
+        }, RECENT_FILES_ROTATION_MS);
+
+    }
+
+}
+
+function formatRecentFileDate(timestamp) {
+
+    const date = new Date(timestamp);
+
+    if (Number.isNaN(date.getTime())) {
+
+        return "Recently added";
+
+    }
+
+    return `Added ${new Intl.DateTimeFormat("en-MY", {
+        dateStyle: "medium"
+    }).format(date)}`;
 
 }
 

@@ -21,6 +21,7 @@ Google Drive (workspaces and files)
 - Responsive JBALB-branded interface.
 - Five-minute browser cache for quicker repeat navigation, including after reopening the browser.
 - Two-minute shared Apps Script cache to reduce repeated Google Drive reads for concurrent users.
+- A fixed, automatically rotating “Recently Added” panel with links to the five newest Drive files.
 - GitHub Pages deployment workflow with HTML and JavaScript validation.
 
 ## Folder structure
@@ -59,7 +60,7 @@ Open `http://localhost:8000`. The Google Apps Script deployment must remain publ
 
 The endpoint is configured in `config.js`. The frontend expects a JSON response with a `portal` object and a `workspaces` array. Keep the current Web App deployment settings: execute as the owner and allow access for anyone who needs to use the portal.
 
-`apps-script-backend.gs` is the source reference for the deployed Apps Script project. Updating it requires deploying a new Web App version in Apps Script; no frontend change is required when the response contract remains the same.
+`apps-script-backend.gs` is the source reference for the deployed Apps Script project. Updating it requires deploying a new Web App version in Apps Script. The home response now includes a `recentFiles` array (up to five newest files); deploy the updated backend for the Recently Added panel to populate.
 
 ## Managing content
 

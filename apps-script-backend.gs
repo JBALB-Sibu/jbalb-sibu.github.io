@@ -17,6 +17,7 @@ const JBALB_PORTAL_PARENT_FOLDER_NAME = "JBALB Sibu Workspace Portal";
 const JBALB_PORTAL_CACHE_SECONDS = 600;
 const JBALB_FILES_PER_PAGE = 50;
 const JBALB_RECENT_FILE_DAYS = 7;
+const JBALB_RECENT_FILES_LIMIT = 5;
 const JBALB_VISITOR_PROPERTY_KEY = "jbalbPortalVisitors";
 
 function doGet(e) {
@@ -53,6 +54,7 @@ function doGet(e) {
     output.folder = getJbalbFolderData(folder, fileOffset);
   } else {
     output.workspaces = getJbalbWorkspaces();
+    output.recentFiles = getJbalbRecentFiles(JBALB_RECENT_FILES_LIMIT);
   }
 
   const json = JSON.stringify(output);
@@ -119,6 +121,43 @@ function getJbalbRecentFileStats() {
   return {
     recentFiles: countJbalbRecentFiles(getJbalbPortalParentFolder(), since)
   };
+}
+
+function getJbalbRecentFiles(limit) {
+  const recentFiles = [];
+
+  collectJbalbRecentFiles(getJbalbPortalParentFolder(), recentFiles, limit);
+
+  return recentFiles;
+}
+
+function collectJbalbRecentFiles(folder, recentFiles, limit) {
+  const files = folder.getFiles();
+
+  while (files.hasNext()) {
+    const file = files.next();
+    const name = file.getName();
+    const mimeType = file.getMimeType();
+
+    recentFiles.push({
+      id: file.getId(),
+      name,
+      title: name,
+      url: file.getUrl(),
+      mimeType,
+      type: getJbalbPortalFileType(mimeType, name),
+      createdAt: file.getDateCreated().toISOString()
+    });
+  }
+
+  recentFiles.sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
+  recentFiles.splice(limit);
+
+  const folders = folder.getFolders();
+
+  while (folders.hasNext()) {
+    collectJbalbRecentFiles(folders.next(), recentFiles, limit);
+  }
 }
 
 function countJbalbRecentFiles(folder, since) {

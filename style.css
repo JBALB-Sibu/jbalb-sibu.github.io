@@ -220,6 +220,284 @@ body{
 }
 
 /* ==========================================
+   Home layout and recently added files
+========================================== */
+
+.home-layout{
+
+    display:grid;
+
+    grid-template-columns:minmax(0,1fr) 270px;
+
+    align-items:start;
+
+    gap:28px;
+
+}
+
+.workspace-section{
+
+    min-width:0;
+
+}
+
+.recent-panel{
+
+    position:sticky;
+
+    top:24px;
+
+    min-height:244px;
+
+    padding:22px;
+
+    background:white;
+
+    border-radius:16px;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.06);
+
+}
+
+.recent-panel-heading{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    gap:12px;
+
+    align-items:flex-start;
+
+    margin-bottom:20px;
+
+}
+
+.recent-panel-title{
+
+    margin:0;
+
+    color:#005BAC;
+
+    font-size:18px;
+
+    font-weight:700;
+
+}
+
+.recent-panel-title i{
+
+    margin-right:7px;
+
+}
+
+.recent-panel-description{
+
+    margin:4px 0 0;
+
+    color:#888;
+
+    font-size:12px;
+
+}
+
+.recent-files-position{
+
+    color:#667085;
+
+    font-size:12px;
+
+    font-weight:600;
+
+    white-space:nowrap;
+
+}
+
+.recent-files-rotator{
+
+    display:flex;
+
+    align-items:stretch;
+
+    min-height:112px;
+
+}
+
+.recent-file-link{
+
+    display:flex;
+
+    align-items:center;
+
+    width:100%;
+
+    gap:12px;
+
+    padding:16px;
+
+    color:#2C3E50;
+
+    text-decoration:none;
+
+    background:#F6FAFE;
+
+    border-radius:12px;
+
+    transition:.2s;
+
+}
+
+.recent-file-link:hover,
+.recent-file-link:focus-visible{
+
+    background:#EAF3FC;
+
+    outline:none;
+
+}
+
+.recent-file-link > .resource-icon{
+
+    flex:0 0 28px;
+
+    font-size:26px;
+
+    text-align:center;
+
+}
+
+.recent-file-details{
+
+    display:flex;
+
+    flex:1;
+
+    flex-direction:column;
+
+    min-width:0;
+
+    gap:6px;
+
+}
+
+.recent-file-title{
+
+    overflow:hidden;
+
+    color:#005BAC;
+
+    font-size:14px;
+
+    font-weight:600;
+
+    line-height:1.4;
+
+    text-overflow:ellipsis;
+
+    white-space:nowrap;
+
+}
+
+.recent-file-date{
+
+    color:#777;
+
+    font-size:12px;
+
+}
+
+.recent-file-external{
+
+    color:#667085;
+
+    font-size:14px;
+
+}
+
+.recent-files-dots{
+
+    display:flex;
+
+    justify-content:center;
+
+    gap:7px;
+
+    min-height:18px;
+
+    margin-top:15px;
+
+}
+
+.recent-files-dot{
+
+    width:8px;
+
+    height:8px;
+
+    padding:0;
+
+    background:#C8D6E5;
+
+    border:0;
+
+    border-radius:50%;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.recent-files-dot:hover,
+.recent-files-dot:focus-visible,
+.recent-files-dot.is-active{
+
+    width:20px;
+
+    background:#005BAC;
+
+    border-radius:20px;
+
+    outline:none;
+
+}
+
+.recent-files-loading,
+.recent-files-empty{
+
+    width:100%;
+
+    margin:auto 0;
+
+    color:#667085;
+
+    font-size:13px;
+
+    line-height:1.6;
+
+    text-align:center;
+
+}
+
+@media (max-width:780px){
+
+    .home-layout{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .recent-panel{
+
+        position:static;
+
+        min-height:0;
+
+    }
+
+}
+
+/* ==========================================
    Folder List
 ========================================== */
 
